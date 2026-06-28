@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tinubu & Larissa ❤️</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #fce9ec 0%, #f8d5db 100%);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Floating hearts background */
+    .floating-hearts {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .heart {
+      position: absolute;
+      font-size: 20px;
+      animation: floatUp linear infinite;
+      opacity: 0.3;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(100vh) rotate(0deg);
+        opacity: 0.3;
+      }
+      100% {
+        transform: translateY(-10vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* header */
+    .album-header {
+      text-align: center;
+      margin-bottom: 2rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .album-header h1 {
+      font-size: 3.5rem;
+      font-weight: 300;
+      letter-spacing: 3px;
+      color: #5e2e3f;
+      text-shadow: 0 4px 20px rgba(180, 80, 100, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+
+    .album-header h1 span {
+      background: #ffffffd0;
+      padding: 0.2rem 1.8rem;
+      border-radius: 60px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+      border: 1px solid #ffffff;
+    }
+
+    .album-header .sub {
+      color: #7a4b5a;
+      font-size: 1.2rem;
+      margin-top: 0.8rem;
+      opacity: 0.85;
+      font-style: italic;
+      letter-spacing: 2px;
+    }
+
+    .album-header .sub .heart-beat {
+      display: inline-block;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.3); }
+    }
+
+    .memory-counter {
+      background: #ffffffc0;
+      backdrop-filter: blur(10px);
+      padding: 0.4rem 1.5rem;
+      border-radius: 40px;
+      display: inline-block;
+      margin-top: 0.8rem;
+      font-size: 0.95rem;
+      color: #5e2e3f;
+      border: 1px solid #ffdae2;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .memory-counter span {
+      font-weight: 600;
+      color: #b34f6b;
+    }
+
+    /* upload zone */
+    .upload-area {
+      background: rgba(255, 245, 247, 0.8);
+      backdrop-filter: blur(10px);
+      border: 2px dashed #d9a6b5;
+      border-radius: 60px;
+      padding: 0.8rem 2.2rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+      box-shadow: 0 8px 24px rgba(180, 80, 100, 0.15);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      z-index: 1;
+    }
+
+    .upload-area:hover {
+      background: rgba(255, 235, 238, 0.95);
+      border-color: #b06b7e;
+      transform: scale(1.03);
+      box-shadow: 0 12px 32px rgba(180, 80, 100, 0.25);
+    }
+
+    .upload-area label {
+      font-weight: 500;
+      color: #542f3d;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .upload-area label i {
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    /* photo grid */
+    .photo-grid {
+      max-width: 1400px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 2rem;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .photo-card {
+      background: rgba(255, 250, 250, 0.8);
+      backdrop-filter: blur(8px);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(120, 50, 70, 0.12);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 0.8rem;
+      border: 1px solid #ffffff90;
+      animation: fadeIn 0.6s ease-out;
+      cursor: pointer;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .photo-card:hover {
+      transform: translateY(-10px) scale(1.02);
+      box-shadow: 0 24px 48px rgba(140, 60, 80, 0.25);
+      background: #fff6f8;
+    }
+
+    .photo-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+      border-bottom: 2px solid #fad7df;
+      transition: transform 0.3s ease;
+    }
+
+    .photo-card:hover img {
+      transform: scale(1.03);
+    }
+
+    .photo-card .caption {
+      width: 100%;
+      padding: 0.6rem 0.8rem 0.2rem;
+      font-size: 0.95rem;
+      color: #3d212b;
+      font-weight: 400;
+      text-align: center;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      letter-spacing: 0.3px;
+      resize: vertical;
+      min-height: 3rem;
+      transition: background 0.2s;
+      border-radius: 20px;
+      cursor: text;
+    }
+
+    .photo-card .caption:focus {
+      background: #ffedf0;
+    }
+
+    .photo-card .caption::placeholder {
+      color: #b38695;
+      font-style: italic;
+      font-weight: 300;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.6rem;
+      padding: 0.2rem 0.8rem 0.2rem;
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .card-actions button {
+      background: transparent;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0.2rem 0.6rem;
+      border-radius: 40px;
+      transition: 0.2s;
+      color: #6a3f4b;
+      font-weight: 300;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-actions .delete-btn:hover {
+      background: #fcd3db;
+      color: #a53f57;
+      transform: scale(1.1);
+    }
+
+    .card-actions .love-btn {
+      color: #b34f6b;
+      transition: all 0.3s ease;
+    }
+
+    .card-actions .love-btn:hover {
+      background: #ffe2ea;
+      transform: scale(1.2);
+    }
+
+    .card-actions .love-btn.liked {
+      color: #e74c6f;
+      animation: heartBounce 0.4s ease;
+    }
+
+    @keyframes heartBounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.5); }
+    }
+
+    .photo-date {
+      font-size: 0.7rem;
+      color: #b38695;
+      padding: 0.2rem 0.8rem;
+      text-align: center;
+      width: 100%;
+      font-weight: 300;
+      letter-spacing: 0.5px;
+    }
+
+    .empty-message {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 4rem 2rem;
+      color: #784b59;
+      font-size: 1.3rem;
+      background: rgba(255, 235, 240, 0.5);
+      border-radius: 80px;
+      backdrop-filter: blur(8px);
+      border: 1px solid #ffdae2;
+      animation: fadeIn 0.8s ease-out;
+    }
+
+    .empty-message span {
+      display: block;
+      font-size: 4rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    .lightbox.active {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 90%;
+      max-height: 85%;
+      object-fit: contain;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .lightbox .close {
+      position: absolute;
+      top: 30px;
+      right: 40px;
+      color: white;
+      font-size: 3rem;
+      cursor: pointer;
+      transition: 0.3s;
+      background: none;
+      border: none;
+    }
+
+    .lightbox .close:hover {
+      transform: rotate(90deg);
+      color: #ff6b8a;
+    }
+
+    .lightbox .caption-lightbox {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: white;
+      font-size: 1.2rem;
+      background: rgba(0,0,0,0.5);
+      padding: 0.8rem 2rem;
+      border-radius: 40px;
+      backdrop-filter: blur(4px);
+      max-width: 80%;
+      text-align: center;
+    }
+
+    footer {
+      margin-top: 3rem;
+      color: #885b6b;
+      font-weight: 300;
+      letter-spacing: 2px;
+      font-size: 0.95rem;
+      opacity: 0.8;
+      border-top: 1px solid #ddb7c2;
+      padding-top: 1.5rem;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    footer .names {
+      font-weight: 400;
+      color: #5e2e3f;
+    }
+
+    /* responsive */
+    @media (max-width: 600px) {
+      .album-header h1 {
+        font-size: 2.2rem;
+      }
+      .photo-grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 1.2rem;
+      }
+      .upload-area {
+        padding: 0.6rem 1.2rem;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .lightbox .close {
+        top: 15px;
+        right: 20px;
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating hearts background -->
+  <div class="floating-hearts" id="hearts"></div>
+
+  <div class="album-header">
+    <h1>
+      <span>💕 Tinubu & Larissa</span>
+    </h1>
+    <div class="sub">
+      <span class="heart-beat">❤️</span> our love story <span class="heart-beat">❤️</span>
+    </div>
+    <div class="memory-counter">
+      📸 <span id="photoCount">0</span> beautiful memories
+    </div>
+  </div>
+
+  <div class="upload-area" id="uploadArea">
+    <label for="fileInput">
+      <i>📸</i> Add memory <span style="font-weight:300; margin-left:6px;">+</span>
+    </label>
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </div>
+
+  <div class="photo-grid" id="photoGrid">
+    <div class="empty-message">
+      <span>🌹</span>
+      Upload your first memory together, Tinubu & Larissa
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox">
+    <button class="close" id="closeLightbox">✕</button>
+    <img id="lightboxImg" src="" alt="Memory">
+    <div class="caption-lightbox" id="lightboxCaption"></div>
+  </div>
+
+  <footer>
+    ✦ forever <span class="names">Tinubu ❤️ Larissa</span> ✦
+  </footer>
+
+  <script>
+    (function() {
+      // ----- Floating hearts -----
+      function createHearts() {
+        const container = document.getElementById('hearts');
+        const emojis = ['❤️', '💕', '💗', '✨', '🌸', '💖'];
+        for (let i = 0; i < 20; i++) {
+          const heart = document.createElement('div');
+          heart.className = 'heart';
+          heart.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+          heart.style.left = Math.random() * 100 + '%';
+          heart.style.fontSize = (10 + Math.random() * 20) + 'px';
+          heart.style.animationDuration = (10 + Math.random() * 20) + 's';
+          heart.style.animationDelay = (Math.random() * 20) + 's';
+          container.appendChild(heart);
+        }
+      }
+      createHearts();
+
+      // ----- State -----
+      let photos = [];
+      let nextId = 1;
+      const grid = document.getElementById('photoGrid');
+      const fileInput = document.getElementById('fileInput');
+      const uploadArea = document.getElementById('uploadArea');
+      const photoCount = document.getElementById('photoCount');
+
+      // Lightbox elements
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxCaption = document.getElementById('lightboxCaption');
+      const closeLightbox = document.getElementById('closeLightbox');
+
+      // ----- Storage -----
+      function loadFromStorage() {
+        const stored = localStorage.getItem('tinubu_larissa_album');
+        if (stored) {
+          try {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length) {
+              photos = parsed;
+              let maxId = 0;
+              photos.forEach(p => { if (p.id > maxId) maxId = p.id; });
+              nextId = maxId + 1;
+              return true;
+            }
+          } catch (_) {}
+        }
+        return false;
+      }
+
+      function saveToStorage() {
+        localStorage.setItem('tinubu_larissa_album', JSON.stringify(photos));
+        updateCounter();
+      }
+
+      function updateCounter() {
+        photoCount.textContent = photos.length;
+      }
+
+      // ----- Render -----
+      function render() {
+        if (photos.length === 0) {
+          grid.innerHTML = `
+            <div class="empty-message">
+              <span>🌹</span>
+              Upload your first memory together, Tinubu & Larissa
+            </div>
+          `;
+          updateCounter();
+          return;
+        }
+
+        let html = '';
+        photos.forEach((photo) => {
+          const captionText = photo.caption || '';
+          const date = photo.date ? new Date(photo.date).toLocaleDateString('en-US', { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric' 
+          }) : '';
+          html += `
+            <div class="photo-card" data-id="${photo.id}">
+              <img src="${photo.src}" alt="Tinubu & Larissa" loading="lazy">
+              <textarea class="caption" placeholder="Write a memory…" rows="1">${captionText}</textarea>
+              <div class="photo-date">${date}</div>
+              <div class="card-actions">
+                <button class="love-btn" title="❤️">❤️</button>
+                <button class="delete-btn" title="remove photo">✕</button>
+              </div>
+            </div>
+          `;
+        });
+
+        grid.innerHTML = html;
+        updateCounter();
+
+        // ----- Attach events -----
+        const cards = grid.querySelectorAll('.photo-card');
+        cards.forEach((card) => {
+          const pid = parseInt(card.dataset.id);
+          const photoData = photos.find(p => p.id === pid);
+          if (!photoData) return;
+
+          // Click photo to open lightbox
+          const img = card.querySelector('img');
+          img.addEventListener('click', function(e) {
+            e.stopPropagation();
+            lightboxImg.src = this.src;
+            const caption = card.querySelector('.caption').value || 'Our beautiful memory ❤️';
+            lightboxCaption.textContent = caption;
+            lightbox.classList.add('active');
+            document.body.style.overflow = 'hidden';
+          });
+
+          // Caption update
+          const captionArea = card.querySelector('.caption');
+          captionArea.addEventListener('blur', function(e) {
+            const newCaption = this.value.trim();
+            const found = photos.find(p => p.id === pid);
+            if (found) {
+              found.caption = newCaption;
+              saveToStorage();
+            }
+          });
+
+          // Delete
+          const deleteBtn = card.querySelector('.delete-btn');
+          deleteBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (confirm('Delete this memory?')) {
+              photos = photos.filter(p => p.id !== pid);
+              saveToStorage();
+              render();
+            }
+          });
+
+          // Love button
+          const loveBtn = card.querySelector('.love-btn');
+          loveBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            this.classList.toggle('liked');
+            if (this.classList.contains('liked')) {
+              this.innerHTML = '❤️‍🔥';
+            } else {
+              this.innerHTML = '❤️';
+            }
+          });
+        });
+      }
+
+      // ----- Add photos -----
+      function addPhotos(fileList) {
+        if (!fileList || fileList.length === 0) return;
+        const files = Array.from(fileList);
+        const validFiles = files.filter(f => f.type.startsWith('image/'));
+        if (validFiles.length === 0) return;
+
+        let validCount = 0;
+        validFiles.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            photos.push({
+              id: nextId++,
+              src: e.target.result,
+              caption: '',
+              date: Date.now()
+            });
+            validCount++;
+            if (validCount === validFiles.length) {
+              saveToStorage();
+              render();
+              fileInput.value = '';
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // ----- Events -----
+      uploadArea.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', function(e) {
+        if (this.files && this.files.length > 0) {
+          addPhotos(this.files);
+        }
+        this.value = '';
+      });
+
+      uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.style.background = 'rgba(255, 220, 230, 0.95)';
+        this.style.borderColor = '#b06b7e';
+      });
+
+      uploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.style.background = 'rgba(255, 245, 247, 0.8)';
+        this.style.borderColor = '#d9a6b5';
+      });
+
+      uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.style.background = 'rgba(255, 245, 247, 0.8)';
+        this.style.borderColor = '#d9a6b5';
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0) {
+          addPhotos(files);
+        }
+      });
+
+      // Lightbox close
+      closeLightbox.addEventListener('click', () => {
+        lightbox.classList.remove('active');
+        document.body.style.overflow = '';
+      });
+
+      lightbox.addEventListener('click', function(e) {
+        if (e.target === this) {
+          lightbox.classList.remove('active');
+          document.body.style.overflow = '';
+        }
+      });
+
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && lightbox.classList.contains('active')) {
+          lightbox.classList.remove('active');
+          document.body.style.overflow = '';
+        }
+      });
+
+      // ----- Init -----
+      loadFromStorage();
+      render();
+    })();
+  </script>
+</body>
+</html>
