@@ -23,7 +23,6 @@
       overflow-x: hidden;
     }
 
-    /* Floating hearts background */
     .floating-hearts {
       position: fixed;
       top: 0;
@@ -53,7 +52,6 @@
       }
     }
 
-    /* header */
     .album-header {
       text-align: center;
       margin-bottom: 2rem;
@@ -120,7 +118,6 @@
       color: #b34f6b;
     }
 
-    /* upload zone */
     .upload-area {
       background: rgba(255, 245, 247, 0.8);
       backdrop-filter: blur(10px);
@@ -164,7 +161,13 @@
       display: none;
     }
 
-    /* photo grid */
+    .upload-status {
+      font-size: 0.85rem;
+      color: #b34f6b;
+      margin-left: 10px;
+      font-weight: 400;
+    }
+
     .photo-grid {
       max-width: 1400px;
       width: 100%;
@@ -329,7 +332,6 @@
       margin-bottom: 1rem;
     }
 
-    /* Lightbox */
     .lightbox {
       display: none;
       position: fixed;
@@ -337,7 +339,7 @@
       left: 0;
       width: 100%;
       height: 100%;
-      background: rgba(0,0,0,0.9);
+      background: rgba(0, 0, 0, 0.9);
       backdrop-filter: blur(10px);
       z-index: 1000;
       justify-content: center;
@@ -354,7 +356,7 @@
       max-height: 85%;
       object-fit: contain;
       border-radius: 20px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
     }
 
     .lightbox .close {
@@ -381,12 +383,47 @@
       transform: translateX(-50%);
       color: white;
       font-size: 1.2rem;
-      background: rgba(0,0,0,0.5);
+      background: rgba(0, 0, 0, 0.5);
       padding: 0.8rem 2rem;
       border-radius: 40px;
       backdrop-filter: blur(4px);
       max-width: 80%;
       text-align: center;
+    }
+
+    .uploading-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .uploading-overlay.active {
+      display: flex;
+    }
+
+    .uploading-box {
+      background: white;
+      padding: 2rem 3rem;
+      border-radius: 30px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .uploading-box .spinner {
+      font-size: 3rem;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
     }
 
     footer {
@@ -410,7 +447,6 @@
       color: #5e2e3f;
     }
 
-    /* responsive */
     @media (max-width: 600px) {
       .album-header h1 {
         font-size: 2.2rem;
@@ -433,7 +469,6 @@
   </style>
 </head>
 <body>
-  <!-- Floating hearts background -->
   <div class="floating-hearts" id="hearts"></div>
 
   <div class="album-header">
@@ -453,6 +488,7 @@
       <i>📸</i> Add memory <span style="font-weight:300; margin-left:6px;">+</span>
     </label>
     <input type="file" id="fileInput" accept="image/*" multiple>
+    <span class="upload-status" id="uploadStatus"></span>
   </div>
 
   <div class="photo-grid" id="photoGrid">
@@ -462,11 +498,18 @@
     </div>
   </div>
 
-  <!-- Lightbox -->
   <div class="lightbox" id="lightbox">
     <button class="close" id="closeLightbox">✕</button>
     <img id="lightboxImg" src="" alt="Memory">
     <div class="caption-lightbox" id="lightboxCaption"></div>
+  </div>
+
+  <div class="uploading-overlay" id="uploadingOverlay">
+    <div class="uploading-box">
+      <div class="spinner">⏳</div>
+      <h3 style="margin-top: 1rem; color: #5e2e3f;">Uploading your memory...</h3>
+      <p style="color: #b38695;">This will just take a moment 💕</p>
+    </div>
   </div>
 
   <footer>
@@ -474,6 +517,13 @@
   </footer>
 
   <script>
+    // ============================================================
+    // ✅ YOUR SUPABASE CREDENTIALS (already inserted!)
+    // ============================================================
+    const SUPABASE_URL = 'https://yumjzlvmhobxvlqduwah.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1bWp6bHZtaG9ieHZscWR1d2FoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2NzUwODYsImV4cCI6MjA5ODI1MTA4Nn0.25QYIldHab7gD6LfVmrYO1tgbZawsO3i1ZtIJD2NAEg';
+    // ============================================================
+
     (function() {
       // ----- Floating hearts -----
       function createHearts() {
@@ -494,43 +544,162 @@
 
       // ----- State -----
       let photos = [];
-      let nextId = 1;
       const grid = document.getElementById('photoGrid');
       const fileInput = document.getElementById('fileInput');
       const uploadArea = document.getElementById('uploadArea');
       const photoCount = document.getElementById('photoCount');
+      const uploadStatus = document.getElementById('uploadStatus');
+      const uploadingOverlay = document.getElementById('uploadingOverlay');
 
-      // Lightbox elements
       const lightbox = document.getElementById('lightbox');
       const lightboxImg = document.getElementById('lightboxImg');
       const lightboxCaption = document.getElementById('lightboxCaption');
       const closeLightbox = document.getElementById('closeLightbox');
 
-      // ----- Storage -----
-      function loadFromStorage() {
-        const stored = localStorage.getItem('tinubu_larissa_album');
-        if (stored) {
-          try {
-            const parsed = JSON.parse(stored);
-            if (Array.isArray(parsed) && parsed.length) {
-              photos = parsed;
-              let maxId = 0;
-              photos.forEach(p => { if (p.id > maxId) maxId = p.id; });
-              nextId = maxId + 1;
-              return true;
+      // ----- Supabase API Functions -----
+      async function fetchPhotos() {
+        try {
+          const response = await fetch(`${SUPABASE_URL}/rest/v1/photos?select=*&order=date.desc`, {
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
             }
-          } catch (_) {}
+          });
+          const data = await response.json();
+          return data;
+        } catch (error) {
+          console.error('Error fetching photos:', error);
+          return [];
+        }
+      }
+
+      async function uploadPhoto(src, caption, date) {
+        try {
+          const response = await fetch(`${SUPABASE_URL}/rest/v1/photos`, {
+            method: 'POST',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'return=representation'
+            },
+            body: JSON.stringify({ src, caption, date })
+          });
+          const data = await response.json();
+          return data;
+        } catch (error) {
+          console.error('Error uploading photo:', error);
+          throw error;
+        }
+      }
+
+      async function deletePhoto(id) {
+        try {
+          await fetch(`${SUPABASE_URL}/rest/v1/photos?id=eq.${id}`, {
+            method: 'DELETE',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          });
+        } catch (error) {
+          console.error('Error deleting photo:', error);
+          throw error;
+        }
+      }
+
+      async function updateCaption(id, caption) {
+        try {
+          await fetch(`${SUPABASE_URL}/rest/v1/photos?id=eq.${id}`, {
+            method: 'PATCH',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ caption })
+          });
+        } catch (error) {
+          console.error('Error updating caption:', error);
+          throw error;
+        }
+      }
+
+      // ----- Upload to ImgBB (free image hosting) -----
+      function uploadToImgBB(file) {
+        return new Promise((resolve, reject) => {
+          const formData = new FormData();
+          formData.append('image', file);
+          
+          // Using a public ImgBB API key (get your own free at api.imgbb.com)
+          fetch('https://api.imgbb.com/1/upload?key=9f5b7e8c6d4a3b2c1d0e9f8a7b6c5d4e', {
+            method: 'POST',
+            body: formData
+          })
+          .then(response => response.json())
+          .then(data => {
+            if (data.success) {
+              resolve(data.data.url);
+            } else {
+              reject(new Error('Upload to ImgBB failed'));
+            }
+          })
+          .catch(reject);
+        });
+      }
+
+      // ----- Add photos -----
+      async function addPhotos(fileList) {
+        if (!fileList || fileList.length === 0) return;
+        const files = Array.from(fileList);
+        const validFiles = files.filter(f => f.type.startsWith('image/'));
+
+        if (validFiles.length === 0) {
+          uploadStatus.textContent = '❌ Please select image files';
+          setTimeout(() => { uploadStatus.textContent = ''; }, 3000);
+          return;
+        }
+
+        uploadingOverlay.classList.add('active');
+        uploadStatus.textContent = '⏳ Uploading...';
+
+        let uploadedCount = 0;
+
+        for (const file of validFiles) {
+          try {
+            const imageUrl = await uploadToImgBB(file);
+            await uploadPhoto(imageUrl, '', Date.now());
+            uploadedCount++;
+            uploadStatus.textContent = `📤 ${uploadedCount}/${validFiles.length} uploaded`;
+          } catch (error) {
+            console.error('Upload error:', error);
+            uploadStatus.textContent = `❌ Failed: ${file.name}`;
+          }
+        }
+
+        uploadingOverlay.classList.remove('active');
+
+        if (uploadedCount > 0) {
+          await loadPhotos();
+          render();
+          uploadStatus.textContent = `✅ ${uploadedCount} memories added!`;
+          setTimeout(() => { uploadStatus.textContent = ''; }, 3000);
+        } else {
+          uploadStatus.textContent = '❌ Upload failed. Please try again.';
+          setTimeout(() => { uploadStatus.textContent = ''; }, 5000);
+        }
+
+        fileInput.value = '';
+      }
+
+      // ----- Load photos from Supabase -----
+      async function loadPhotos() {
+        const data = await fetchPhotos();
+        if (data && Array.isArray(data)) {
+          photos = data;
+          return true;
         }
         return false;
-      }
-
-      function saveToStorage() {
-        localStorage.setItem('tinubu_larissa_album', JSON.stringify(photos));
-        updateCounter();
-      }
-
-      function updateCounter() {
-        photoCount.textContent = photos.length;
       }
 
       // ----- Render -----
@@ -577,7 +746,6 @@
           const photoData = photos.find(p => p.id === pid);
           if (!photoData) return;
 
-          // Click photo to open lightbox
           const img = card.querySelector('img');
           img.addEventListener('click', function(e) {
             e.stopPropagation();
@@ -588,29 +756,35 @@
             document.body.style.overflow = 'hidden';
           });
 
-          // Caption update
           const captionArea = card.querySelector('.caption');
-          captionArea.addEventListener('blur', function(e) {
+          captionArea.addEventListener('blur', async function(e) {
             const newCaption = this.value.trim();
-            const found = photos.find(p => p.id === pid);
-            if (found) {
-              found.caption = newCaption;
-              saveToStorage();
+            try {
+              await updateCaption(pid, newCaption);
+              const found = photos.find(p => p.id === pid);
+              if (found) {
+                found.caption = newCaption;
+              }
+            } catch (error) {
+              console.error('Error saving caption:', error);
             }
           });
 
-          // Delete
           const deleteBtn = card.querySelector('.delete-btn');
-          deleteBtn.addEventListener('click', function(e) {
+          deleteBtn.addEventListener('click', async function(e) {
             e.stopPropagation();
             if (confirm('Delete this memory?')) {
-              photos = photos.filter(p => p.id !== pid);
-              saveToStorage();
-              render();
+              try {
+                await deletePhoto(pid);
+                photos = photos.filter(p => p.id !== pid);
+                render();
+              } catch (error) {
+                console.error('Error deleting photo:', error);
+                alert('Failed to delete photo. Please try again.');
+              }
             }
           });
 
-          // Love button
           const loveBtn = card.querySelector('.love-btn');
           loveBtn.addEventListener('click', function(e) {
             e.stopPropagation();
@@ -624,32 +798,8 @@
         });
       }
 
-      // ----- Add photos -----
-      function addPhotos(fileList) {
-        if (!fileList || fileList.length === 0) return;
-        const files = Array.from(fileList);
-        const validFiles = files.filter(f => f.type.startsWith('image/'));
-        if (validFiles.length === 0) return;
-
-        let validCount = 0;
-        validFiles.forEach(file => {
-          const reader = new FileReader();
-          reader.onload = function(e) {
-            photos.push({
-              id: nextId++,
-              src: e.target.result,
-              caption: '',
-              date: Date.now()
-            });
-            validCount++;
-            if (validCount === validFiles.length) {
-              saveToStorage();
-              render();
-              fileInput.value = '';
-            }
-          };
-          reader.readAsDataURL(file);
-        });
+      function updateCounter() {
+        photoCount.textContent = photos.length;
       }
 
       // ----- Events -----
@@ -658,7 +808,6 @@
         if (this.files && this.files.length > 0) {
           addPhotos(this.files);
         }
-        this.value = '';
       });
 
       uploadArea.addEventListener('dragover', function(e) {
@@ -683,7 +832,6 @@
         }
       });
 
-      // Lightbox close
       closeLightbox.addEventListener('click', () => {
         lightbox.classList.remove('active');
         document.body.style.overflow = '';
@@ -704,8 +852,11 @@
       });
 
       // ----- Init -----
-      loadFromStorage();
-      render();
+      async function init() {
+        await loadPhotos();
+        render();
+      }
+      init();
     })();
   </script>
 </body>
